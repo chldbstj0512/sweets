@@ -34,7 +34,7 @@ export async function extractDraft(text: string, menus: Menu[]): Promise<Draft> 
 
   const { output } = await generateText({
     // Vercel AI Gateway 모델 문자열. 환경변수 AI_MODEL로 바꿀 수 있다.
-    model: process.env.AI_MODEL || "anthropic/claude-haiku-4.5",
+    model: process.env.AI_MODEL || "anthropic/claude-haiku-5.5",
     output: Output.object({ schema: draftSchema }),
     system:
       "너는 한국 디저트 가게의 주문 비서야. 손님이 인스타 DM이나 카카오톡으로 보낸 메시지에서 예약 정보를 정확히 뽑아. " +

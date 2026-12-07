@@ -23,16 +23,16 @@
   - 카카오 디벨로퍼스에서 앱 생성 → REST API 키 = Client ID, 보안 → Client Secret
   - 카카오 로그인 Redirect URI: `https://jtvbmetrvxylipzisnai.supabase.co/auth/v1/callback`
   - 동의항목: 닉네임(필수). 이메일은 비즈 앱 전환 전엔 못 받으므로 Supabase Kakao 설정에서 "Allow users without an email" 켜기
-- Authentication → URL Configuration → Site URL = 배포 주소, Redirect URLs에 `https://<배포 주소>/auth/callback` 추가
+- Authentication → URL Configuration → Site URL = 배포 주소, Redirect URLs에 `https://sweets-lake.vercel.app/auth/callback` 추가
 
 ### 2. Meta (인스타 DM)
 1. developers.facebook.com → 앱 만들기 → 사용 사례 "Instagram에서 메시지 및 콘텐츠 관리"
 2. Instagram → **API setup with Instagram login**
    - Instagram 앱 ID/시크릿 → `IG_APP_ID`, `IG_APP_SECRET`
-   - 비즈니스 로그인 설정 → 리디렉션 URL: `https://<배포 주소>/api/instagram/callback`
-   - 웹훅: 콜백 URL `https://<배포 주소>/api/instagram/webhook`, 확인 토큰 = `IG_WEBHOOK_VERIFY_TOKEN` 값 → `messages` 구독
+   - 비즈니스 로그인 설정 → 리디렉션 URL: `https://sweets-lake.vercel.app/api/instagram/callback`
+   - 웹훅: 콜백 URL `https://sweets-lake.vercel.app/api/instagram/webhook`, 확인 토큰 = `IG_WEBHOOK_VERIFY_TOKEN` 값 → `messages` 구독
 3. 앱 역할 → Instagram 테스터로 내 테스트 가게 계정(공개 프로페셔널 계정) 추가 → 인스타 앱에서 초대 수락
-4. 앱 설정 → 기본 설정: 개인정보처리방침 URL `https://<배포 주소>/privacy`
+4. 앱 설정 → 기본 설정: 개인정보처리방침 URL `https://sweets-lake.vercel.app/privacy`
 
 ### 3. 웹 푸시 키
 ```
