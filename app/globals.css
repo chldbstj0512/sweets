@@ -1,39 +1,41 @@
 @import "tailwindcss";
 
-/* 스위츠 브랜드: 아이보리 바탕 + 검정 + 플럼 포인트 */
+/* 스위츠 브랜드 (무드보드 v14): 흰 바탕 · 블랙 버튼 · 플럼은 강조/선택 · 로즈는 배지 */
 @theme {
-  --color-ivory: #faf8f3;
-  --color-ink: #141414;
+  --color-ivory: #ffffff;
+  --color-ink: #111111;
   --color-muted: #6b6b6b;
-  --color-line: #e6e2da;
-  --color-plum: #6b2d5c;
-  --color-plum-soft: #f3e8ef;
+  --color-line: #efefef;
+  --color-soft: #f7f7f7;
+  --color-plum: #4b1f3f;
+  --color-plum-soft: #f1e7ee;
+  --color-rose: #e7b4c3;
+  --color-rose-soft: #f2dfe6;
+  --color-blush: #fbf3f6;
   --color-warn: #7a5200;
   --color-warn-soft: #fff4d6;
   --color-ok: #0b6b35;
-  --font-sans: "Noto Sans KR", system-ui, sans-serif;
-  --font-wordmark: "Outfit", system-ui, sans-serif;
+  --font-sans: "Outfit", "Noto Sans KR", system-ui, sans-serif;
 }
 
 body {
-  background: var(--color-ivory);
+  background: #fff;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
 }
+button, input, select { font-family: inherit; }
 
-.wordmark {
-  font-family: var(--font-wordmark);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.card {
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: 16px;
-}
-
+.wordmark { font-family: "Outfit", sans-serif; font-weight: 700; letter-spacing: -0.02em; color: var(--color-plum); }
+.title { font-weight: 700; letter-spacing: 0.02em; }
+.label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--color-muted); }
+.card { background: #fff; border: 1px solid var(--color-line); border-radius: 16px; }
+.btn { background: #111; color: #fff; font-weight: 700; border-radius: 12px; }
+.btn2 { background: #fff; border: 1px solid #ddd; border-radius: 12px; font-weight: 500; }
+.chip { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 6px; }
 .badge-instagram { color: #9b2c6b; background: #f7e6ef; }
 .badge-kakao { color: #5c4a00; background: #fbf1c7; }
 .badge-naver { color: #0b6b35; background: #e3f4ea; }
+
+:root { --reply-bottom: calc(max(env(safe-area-inset-bottom), 12px) + 58px); }
+@media (min-width: 768px) { :root { --reply-bottom: 0px; } }

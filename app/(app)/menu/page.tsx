@@ -13,9 +13,9 @@ export default async function MenuPage() {
   const field = "h-11 rounded-xl border border-line bg-white px-3 text-[15px] outline-none focus:border-plum min-w-0";
 
   return (
-    <main>
+    <main className="md:max-w-3xl">
       <div className="px-5 pt-6">
-        <h1 className="text-[26px] font-bold tracking-tight">메뉴</h1>
+        <h1 className="title text-[26px]">메뉴</h1>
         <p className="text-sm text-muted mt-1">메뉴를 등록하면 AI가 주문 메뉴를 더 정확히 맞춰요</p>
       </div>
 
@@ -26,10 +26,10 @@ export default async function MenuPage() {
           <input name="price" inputMode="numeric" aria-label="가격" placeholder="가격(원)" className={`${field} flex-1`} />
           <input name="daily_limit" inputMode="numeric" aria-label="일일 한정 수량" placeholder="하루 수량" className={`${field} flex-1`} />
         </div>
-        <button className="w-full h-11 rounded-xl bg-plum text-white font-bold">추가</button>
+        <button className="w-full h-11 btn">추가</button>
       </form>
 
-      <ul className="px-4 pt-4 space-y-2">
+      <ul className="px-4 pt-4 grid gap-2 md:grid-cols-2">
         {(menus ?? []).map((m) => (
           <li key={m.id} className={`card p-4 ${m.active ? "" : "opacity-60"}`}>
             <form action={saveMenu} className="space-y-2">

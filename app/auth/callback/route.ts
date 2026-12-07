@@ -7,8 +7,11 @@ export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}/inbox`);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      const { data: store } = await supabase.from("stores").select("ig_user_id").eq("owner_id", data.user.id).maybeSingle();
+      return NextResponse.redirect(`${origin}${store?.ig_user_id ? "/inbox" : "/welcome"}`);
+    }
   }
   return NextResponse.redirect(`${origin}/login?error=auth`);
 }

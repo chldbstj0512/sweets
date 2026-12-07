@@ -87,8 +87,8 @@ export default async function MessagePage({ params }: PageProps<"/inbox/[id]">) 
       {reservation ? (
         <div className="card mx-4 mt-5 p-4 text-sm">
           이 주문은 예약으로 확정됐어요.{" "}
-          <Link href="/reservations" className="text-plum font-bold underline">
-            예약 보기
+          <Link href="/pickup" className="text-plum font-bold underline">
+            픽업에서 보기
           </Link>
         </div>
       ) : (

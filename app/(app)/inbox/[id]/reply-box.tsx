@@ -37,8 +37,8 @@ export function ReplyBox({
 
   return (
     <div
-      className="fixed inset-x-0 bg-ivory border-t border-line"
-      style={{ bottom: "calc(max(env(safe-area-inset-bottom), 12px) + 58px)" }}
+      className="fixed inset-x-0 md:left-[84px] bg-white border-t border-line"
+      style={{ bottom: "var(--reply-bottom)" }}
     >
       <div className="mx-auto max-w-md px-4 py-2.5">
         <div className="flex gap-1.5 overflow-x-auto">
@@ -75,7 +75,7 @@ export function ReplyBox({
             type="submit"
             aria-label="보내기"
             disabled={pending || closed || !text.trim()}
-            className="w-11 h-11 rounded-full bg-plum disabled:bg-[#c9c2b5] flex items-center justify-center shrink-0"
+            className="w-11 h-11 rounded-full bg-ink disabled:bg-[#cccccc] flex items-center justify-center shrink-0"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />

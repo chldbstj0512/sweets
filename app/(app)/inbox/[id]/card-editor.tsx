@@ -59,29 +59,19 @@ export function CardEditor({
   }
 
   const field = "w-full h-11 rounded-xl border border-line bg-white px-3 text-[15px] outline-none focus:border-plum";
-  const empty = (v: string) => (v ? "" : "bg-warn-soft border-[#f0d58c]");
+  const empty = (v: string) => (v ? "" : "bg-blush border-rose-soft");
 
   return (
-    <section aria-label="예약 카드" className="mx-4 mt-5 rounded-[20px] border-[1.5px] border-plum bg-white overflow-hidden">
-      <div className="px-4 py-3 bg-plum-soft flex items-center gap-2">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-plum" aria-hidden="true">
-          <path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z" />
-        </svg>
-        <span className="text-[13px] font-bold text-plum">
-          {draft ? (draft.is_order ? "AI가 만든 예약 카드 초안" : "주문이 아닌 문의로 보여요") : "예약 카드 직접 만들기"}
-        </span>
-        <button
-          type="button"
-          onClick={() => start(() => reExtract(messageId))}
-          className="ml-auto text-xs text-plum underline min-h-8"
-        >
-          다시 읽기
+    <section aria-label="예약 카드" className="mx-4 mt-5 rounded-[20px] border border-rose-soft bg-white overflow-hidden">
+      <div className="px-4 py-3 bg-rose-soft flex items-center">
+        <span className="title text-sm text-plum">주문 내용</span>
+        <button type="button" onClick={() => start(() => reExtract(messageId))} className="ml-auto text-xs text-plum underline min-h-8">
+          메시지에서 다시 채우기
         </button>
       </div>
 
       <div className="p-4 space-y-3">
-        {draft?.summary && <p className="text-xs text-muted">{draft.summary}</p>}
-
+        
         <label className="block">
           <span className="text-xs text-muted">손님 이름</span>
           <input className={`${field} ${empty(name)}`} value={name} onChange={(e) => setName(e.target.value)} placeholder={defaultName || "이름"} />
@@ -167,7 +157,7 @@ export function CardEditor({
             className={`${field} ${empty(contact)}`}
             value={contact}
             onChange={(e) => setContact(e.target.value)}
-            placeholder="메시지에 없음 · 물어보기"
+            placeholder="연락처 (메시지에 없음)"
             inputMode="tel"
           />
         </label>
@@ -191,7 +181,7 @@ export function CardEditor({
             type="button"
             onClick={confirm}
             disabled={pending}
-            className="flex-[2.2] h-12 rounded-xl bg-plum text-white font-bold disabled:opacity-60"
+            className="flex-[2.2] h-12 btn disabled:opacity-60"
           >
             {pending ? "저장 중…" : "예약 확정"}
           </button>

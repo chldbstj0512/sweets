@@ -1,6 +1,6 @@
 import { after, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { verifySignature, getSenderUsername, type IgWebhook } from "@/lib/instagram";
+import { verifySignature, getSenderUsername, sendText, type IgWebhook } from "@/lib/instagram";
 import { extractDraft } from "@/lib/extract";
 import { notifyStore } from "@/lib/push";
 
@@ -93,6 +93,31 @@ export async function POST(request: NextRequest) {
           .eq("id", m.messageId);
       } catch (err) {
         console.error("extract failed", err);
+      }
+
+      // 자동 답장: 새 주문이면 접수 안내 (같은 손님에게 12시간 안에 보낸 답장이 없을 때만)
+      try {
+        const { data: st } = await admin.from("stores").select("auto_ack, ack_text").eq("id", m.storeId).single();
+        const { data: draftRow } = await admin.from("messages").select("draft").eq("id", m.messageId).single();
+        const isOrder = (draftRow?.draft as { is_order?: boolean } | null)?.is_order;
+        if (st?.auto_ack && isOrder && secret?.ig_access_token) {
+          const { count } = await admin
+            .from("messages")
+            .select("id", { count: "exact", head: true })
+            .eq("store_id", m.storeId)
+            .eq("thread_id", m.senderId)
+            .eq("direction", "out")
+            .gte("received_at", new Date(Date.now() - 12 * 3600 * 1000).toISOString());
+          if (!count) {
+            const sent = await sendText(secret.ig_access_token, m.senderId, st.ack_text);
+            await admin.from("messages").upsert(
+              { store_id: m.storeId, channel: "instagram", direction: "out", external_id: sent.message_id, thread_id: m.senderId, body: st.ack_text, status: "done" },
+              { onConflict: "store_id,external_id", ignoreDuplicates: true },
+            );
+          }
+        }
+      } catch (err) {
+        console.error("auto ack failed", err);
       }
 
       await notifyStore(m.storeId, {

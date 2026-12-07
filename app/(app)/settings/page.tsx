@@ -1,5 +1,5 @@
 import { requireStore } from "@/lib/store";
-import { saveStoreName, signOut } from "../actions";
+import { saveAutoReply, saveStoreName, signOut } from "../actions";
 import { PushButton } from "./push-button";
 
 const IG_MSG: Record<string, string> = {
@@ -13,11 +13,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const { ig } = await searchParams;
   const { store } = await requireStore();
   const notice = typeof ig === "string" ? IG_MSG[ig] : null;
+  const st = store as typeof store & { auto_ack: boolean; auto_confirm: boolean; auto_remind: boolean; ack_text: string; confirm_text: string; bank_account: string | null };
 
   return (
-    <main>
+    <main className="md:max-w-2xl">
       <div className="px-5 pt-6">
-        <h1 className="text-[26px] font-bold tracking-tight">설정</h1>
+        <h1 className="title text-[26px]">설정</h1>
       </div>
       {notice && <p className="mx-4 mt-3 card px-4 py-3 text-sm">{notice}</p>}
 
@@ -41,7 +42,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           <span className="text-sm">{store.ig_username ? `@${store.ig_username} 연결됨` : "연결 안 됨"}</span>
           <a
             href="/api/instagram/connect"
-            className="ml-auto h-10 px-4 rounded-xl bg-plum text-white text-sm font-bold flex items-center"
+            className="ml-auto h-10 px-4 btn text-sm flex items-center"
           >
             {store.ig_username ? "다시 연결" : "연결하기"}
           </a>
@@ -67,6 +68,28 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           켜주세요.
         </p>
         <PushButton publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+      </section>
+
+      <section className="card mx-4 mt-3 p-4">
+        <h2 className="text-sm font-bold">자동 답장</h2>
+        <form action={saveAutoReply} className="mt-3 space-y-3 text-sm">
+          <label className="flex items-center gap-3">
+            <span className="flex-1">새 주문 DM → 접수 안내</span>
+            <input type="checkbox" name="auto_ack" defaultChecked={st.auto_ack} className="w-5 h-5 accent-plum" />
+          </label>
+          <textarea name="ack_text" defaultValue={st.ack_text} rows={2} aria-label="접수 안내 문구" className="w-full rounded-xl border border-line p-3 text-[13px]" />
+          <label className="flex items-center gap-3">
+            <span className="flex-1">예약 확정 → 확정 안내 + 입금 계좌</span>
+            <input type="checkbox" name="auto_confirm" defaultChecked={st.auto_confirm} className="w-5 h-5 accent-plum" />
+          </label>
+          <textarea name="confirm_text" defaultValue={st.confirm_text} rows={2} aria-label="확정 안내 문구" className="w-full rounded-xl border border-line p-3 text-[13px]" />
+          <input name="bank_account" defaultValue={st.bank_account ?? ""} placeholder="입금 계좌 (예: 카카오뱅크 3333-00-0000000 홍길동)" aria-label="입금 계좌" className="w-full h-11 rounded-xl border border-line px-3 text-[13px]" />
+          <label className="flex items-center gap-3">
+            <span className="flex-1">픽업 전날 → 리마인드 <span className="text-muted text-xs">(준비 중)</span></span>
+            <input type="checkbox" name="auto_remind" defaultChecked={st.auto_remind} className="w-5 h-5 accent-plum" />
+          </label>
+          <button className="w-full h-11 btn text-sm">저장</button>
+        </form>
       </section>
 
       <form action={signOut} className="px-4 mt-6">

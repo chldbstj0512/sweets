@@ -3,6 +3,8 @@ import { requireStore } from "@/lib/store";
 import { timeAgo } from "@/lib/time";
 import { ChannelBadge } from "@/components/channel-badge";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { quickConfirm } from "../actions";
+import { addDays, todayKST, TZ } from "@/lib/time";
 import type { Draft } from "@/lib/extract";
 
 type Row = {
@@ -43,6 +45,23 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
     else if (done.length < 10) done.push(r);
   }
 
+  const today = todayKST();
+  const { data: todays } = await supabase
+    .from("reservations")
+    .select("customer_name, pickup_at")
+    .eq("store_id", store.id)
+    .in("status", ["confirmed", "paid"])
+    .gte("pickup_at", new Date().toISOString())
+    .lt("pickup_at", `${addDays(today, 1)}T00:00:00+09:00`)
+    .order("pickup_at");
+  const nextP = todays?.[0];
+  const hm = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  const dayLabel = (d: string | null) => {
+    if (!d) return null;
+    const dt = new Date(`${d}T12:00:00+09:00`);
+    return `${Number(d.slice(5, 7))}/${Number(d.slice(8))}(${new Intl.DateTimeFormat("ko-KR", { timeZone: TZ, weekday: "short" }).format(dt)})`;
+  };
+
   const counts = rows.reduce<Record<string, number>>((acc, r) => {
     if (r.status === "new" || r.status === "drafted") acc[r.channel] = (acc[r.channel] ?? 0) + 1;
     return acc;
@@ -58,12 +77,22 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   return (
     <main>
       <AutoRefresh />
-      <header className="px-5 pt-6 flex items-baseline gap-2">
-        <span className="wordmark text-2xl">sweets</span>
+      {todays && todays.length > 0 && (
+        <div className="h-9 bg-ink text-white text-xs flex items-center justify-center gap-1">
+          오늘 남은 픽업 <b>{todays.length}건</b>
+          {nextP?.pickup_at && (
+            <>
+              {" "}· 다음 <b>{hm(nextP.pickup_at)} {nextP.customer_name ?? ""}</b>
+            </>
+          )}
+        </div>
+      )}
+      <header className="px-5 pt-5 flex items-baseline gap-2">
+        <span className="wordmark text-[26px]">sweets</span>
         <span className="text-sm text-muted">{store.name}</span>
       </header>
       <div className="px-5 pt-3">
-        <h1 className="text-[26px] font-bold tracking-tight">인박스</h1>
+        <h1 className="title text-[26px]">인박스</h1>
         <p className="text-sm text-muted mt-1">
           {pending.length ? `새 주문 ${pending.length}건이 확인을 기다려요` : "확인할 주문이 없어요"}
         </p>
@@ -93,38 +122,66 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         })}
       </div>
 
-      <h2 className="px-5 pt-5 text-xs font-bold text-muted">확인 필요 {pending.length}</h2>
-      <ul className="px-4 pt-2 space-y-2.5">
-        {pending.map((m) => (
-          <li key={m.id}>
-            <Link
-              href={`/inbox/${m.id}`}
-              className={`card block px-4 py-3.5 ${m.status === "drafted" ? "border-plum border-[1.5px]" : ""}`}
-            >
+      <h2 className="label px-5 pt-5">확인 필요 {pending.length}</h2>
+      <ul className="px-4 pt-2 grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+        {pending.map((m) => {
+          const d = m.status === "drafted" ? m.draft : null;
+          const ready = !!(d?.pickup_date && d.items.length);
+          return (
+            <li key={m.id} className={`card px-4 py-3.5 ${d ? "border-rose-soft" : ""}`}>
               <div className="flex items-center gap-2">
                 <ChannelBadge channel={m.channel} />
-                <span className="text-sm font-bold truncate">{m.sender_handle ?? "손님"}</span>
+                <Link href={`/inbox/${m.id}`} className="text-sm font-bold truncate">
+                  {m.sender_handle ?? "손님"}
+                </Link>
                 <span className="ml-auto text-xs text-muted shrink-0">{timeAgo(m.received_at)}</span>
               </div>
-              <p className="mt-2 text-[13px] leading-relaxed text-[#3a3a3a] line-clamp-2">{m.body}</p>
-              {m.status === "drafted" && m.draft ? (
-                <p className="mt-2 text-xs font-medium text-plum">
-                  예약 카드 초안 준비됨
-                  {m.draft.missing.length ? ` · 빈 칸 ${m.draft.missing.length}개` : ""}
-                </p>
+              {d ? (
+                <div className="mt-2.5 rounded-xl bg-blush px-3 py-2.5 text-sm leading-relaxed">
+                  <p>
+                    <b>{d.customer_name ?? "이름 없음"}</b>
+                    {d.pickup_date && ` · ${dayLabel(d.pickup_date)} ${d.pickup_time ?? ""}`}
+                  </p>
+                  {d.items.map((i, k) => (
+                    <p key={k}>
+                      {i.menu_name} ×{i.quantity}
+                    </p>
+                  ))}
+                  {d.contact && <p className="text-[#555]">{d.contact}</p>}
+                  {d.missing.length > 0 && <p className="text-plum text-xs mt-0.5">{d.missing.join(" · ")} 없음</p>}
+                </div>
               ) : (
-                <p className="mt-2 text-xs text-muted">
-                  {m.draft ? "문의 · 주문 정보 없음" : "AI가 읽는 중…"}
-                </p>
+                <p className="mt-2 text-[13px] leading-relaxed text-[#3a3a3a] line-clamp-2">{m.body}</p>
               )}
-            </Link>
-          </li>
-        ))}
+              {d ? (
+                <div className="flex gap-2 mt-2.5">
+                  <Link href={`/inbox/${m.id}`} className="flex-1 h-10 btn2 text-[13px] flex items-center justify-center">
+                    대화·수정
+                  </Link>
+                  {ready ? (
+                    <form action={quickConfirm} className="flex-[1.6]">
+                      <input type="hidden" name="id" value={m.id} />
+                      <button className="w-full h-10 btn text-[13px]">확정</button>
+                    </form>
+                  ) : (
+                    <Link href={`/inbox/${m.id}`} className="flex-[1.6] h-10 btn text-[13px] flex items-center justify-center">
+                      빈 칸 채우고 확정
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <Link href={`/inbox/${m.id}`} className="mt-2 block text-xs text-muted">
+                  {m.draft ? "문의 · 대화 보기 →" : "읽는 중…"}
+                </Link>
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       {done.length > 0 && (
         <>
-          <h2 className="px-5 pt-6 text-xs font-bold text-muted">처리 완료</h2>
+          <h2 className="label px-5 pt-6">처리 완료</h2>
           <ul className="px-4 pt-2 space-y-2">
             {done.map((m) => (
               <li key={m.id}>

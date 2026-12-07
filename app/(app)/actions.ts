@@ -101,9 +101,15 @@ export async function confirmReservation(input: {
     .eq("thread_id", msg.thread_id)
     .in("status", ["new", "drafted"]);
 
+  // 자동 답장: 확정 안내 + 입금 계좌
+  const st = store as typeof store & { auto_confirm?: boolean; confirm_text?: string; bank_account?: string | null };
+  if (st.auto_confirm && msg.channel === "instagram" && msg.thread_id) {
+    const text = [st.confirm_text, st.bank_account ? `입금 계좌: ${st.bank_account}` : null].filter(Boolean).join("\n");
+    await sendIgText(store.id, msg.thread_id, text).catch(() => null);
+  }
+
   revalidatePath("/inbox");
-  revalidatePath("/board");
-  revalidatePath("/reservations");
+  revalidatePath("/pickup");
   return { ok: true, reservationId: reservation.id };
 }
 
@@ -201,8 +207,7 @@ export async function setReservationStatus(formData: FormData) {
   if (!STATUSES.includes(status as (typeof STATUSES)[number])) return;
   const { supabase } = await requireStore();
   await supabase.from("reservations").update({ status }).eq("id", id);
-  revalidatePath("/reservations");
-  revalidatePath("/board");
+  revalidatePath("/pickup");
 }
 
 export async function saveMenu(formData: FormData) {
@@ -249,4 +254,49 @@ export async function signOut() {
   const { supabase } = await requireStore();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+// 서버 전용: 가게 토큰으로 인스타 DM 보내고 기록
+async function sendIgText(storeId: string, threadId: string, body: string) {
+  const admin = createAdminClient();
+  const { data: secret } = await admin.from("store_secrets").select("ig_access_token").eq("store_id", storeId).maybeSingle();
+  if (!secret?.ig_access_token) throw new Error("no token");
+  const sent = await sendText(secret.ig_access_token, threadId, body);
+  await admin.from("messages").upsert(
+    { store_id: storeId, channel: "instagram", direction: "out", external_id: sent.message_id, thread_id: threadId, body, status: "done" },
+    { onConflict: "store_id,external_id", ignoreDuplicates: true },
+  );
+}
+
+// 인박스에서 바로 확정: AI가 뽑은 초안 그대로 예약으로
+export async function quickConfirm(formData: FormData) {
+  const messageId = String(formData.get("id"));
+  const { supabase } = await requireStore();
+  const { data: msg } = await supabase.from("messages").select("draft, sender_handle").eq("id", messageId).single();
+  const d = msg?.draft as import("@/lib/extract").Draft | null;
+  if (!d?.pickup_date || !d.items.length) redirect(`/inbox/${messageId}`);
+  await confirmReservation({
+    messageId,
+    customerName: d!.customer_name ?? msg?.sender_handle ?? "",
+    contact: d!.contact ?? "",
+    pickupDate: d!.pickup_date!,
+    pickupTime: d!.pickup_time ?? "",
+    items: d!.items,
+  });
+}
+
+export async function saveAutoReply(formData: FormData) {
+  const { supabase, store } = await requireStore();
+  await supabase
+    .from("stores")
+    .update({
+      auto_ack: formData.get("auto_ack") === "on",
+      auto_confirm: formData.get("auto_confirm") === "on",
+      auto_remind: formData.get("auto_remind") === "on",
+      bank_account: String(formData.get("bank_account") ?? "").trim() || null,
+      ack_text: String(formData.get("ack_text") ?? "").trim() || undefined,
+      confirm_text: String(formData.get("confirm_text") ?? "").trim() || undefined,
+    })
+    .eq("id", store.id);
+  revalidatePath("/settings");
 }
